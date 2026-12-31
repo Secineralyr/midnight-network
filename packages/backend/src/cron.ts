@@ -146,12 +146,15 @@ async function postRankingNote(validRecords: MatchRecordData[], users: Record<st
 	validRecords
 		.filter((r) => r.place <= 10)
 		.sort((a, b) => a.place - b.place || a.dt - b.dt)
-		.forEach((r) => {
-			let mention = '';
+		.forEach((r, i) => {
+			let username = '';
 			if (users[r.uid]) {
-				mention = `@${users[r.uid]}`;
+				username = `${users[r.uid]}`;
 			}
-			ranking.push(`${placeEmojis[r.place]} ${mention} +${(r.dt / 1000).toFixed(3)}s`);
+			// NOTE: 同順位により10位以内が10人を超える場合があるため、11人以降はメンションしないようにする
+			//       (超過するとAPIで拒否されるため)
+			const mentionUsername = username && i < 10 ? `@${username}` : username;
+			ranking.push(`${placeEmojis[r.place]} ${mentionUsername} +${(r.dt / 1000).toFixed(3)}s`);
 		});
 	const rankText = ranking.join('\n');
 
