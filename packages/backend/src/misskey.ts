@@ -24,5 +24,16 @@ export function createRetryMisskeyApiClientFetcher() {
 	return async <E extends keyof Endpoints, P extends Endpoints[E]['req']>(
 		e: E,
 		p: P,
-	): Promise<SwitchCaseResponseType<E, P>> => createRetryTask(() => client.request(e, p));
+	): Promise<SwitchCaseResponseType<E, P>> =>
+		createRetryTask(async () => {
+			try {
+				return await client.request(e, p);
+			} catch (error) {
+				// NOTE: misskey-jsはAPIエラーをErrorではないオブジェクトでrejectし、p-retryで内容が失われるため、ここで出力する
+				if (!(error instanceof Error)) {
+					console.error(`misskey api error: [ endpoint = ${e} ] ${JSON.stringify(error)}`);
+				}
+				throw error;
+			}
+		});
 }
